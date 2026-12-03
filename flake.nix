@@ -32,7 +32,7 @@
         # nix develop [#...]
         devShells = {
           default = pkgs.mkShell {
-            shellHook = pkgs.shellhook.ref;
+            shellHook = pkgs.trev.shellhook.ref;
             packages = with pkgs; [
               # node
               nodejs_24
@@ -50,25 +50,25 @@
 
               # util
               treefmt
-              bumper
+              trev.bumper
             ];
           };
 
           bump = pkgs.mkShell {
             packages = with pkgs; [
-              bumper
+              trev.bumper
             ];
           };
 
           release = pkgs.mkShell {
             packages = with pkgs; [
-              flake-release
+              trev.flake-release
             ];
           };
 
           update = pkgs.mkShell {
             packages = with pkgs; [
-              renovate
+              trev.renovate
               nodejs_24 # npm install
             ];
           };
@@ -114,6 +114,7 @@
               nativeCheckInputs = with pkgs; [
                 git
               ];
+              doCheck = true;
               checkPhase = ''
                 runHook preCheck
                 npm test
@@ -127,8 +128,10 @@
                 platforms = platforms.all;
                 badPlatforms = [ systems.inspect.platformPatterns.isStatic ];
                 homepage = "https://trev.zip/llc/pi-action";
-                changelog = "https://trev.zip/llc/pi-action/releases";
-                downloadPage = "https://trev.zip/llc/pi-action/releases/tag/v${final.version}";
+                downloadPage = "https://trev.zip/llc/pi-action/releases";
+                changelog = "https://trev.zip/llc/pi-action/releases/tag/v${final.version}";
+                sourceProvenance = [ sourceTypes.fromSource ];
+                maintainers = [ maintainers.spotdemo4 ];
               };
             }
           );
@@ -136,14 +139,14 @@
 
         # nix build #images.[...]
         images = {
-          default = pkgs.mkImage {
+          default = pkgs.trev.libs.mkImage {
             src = self.packages.${system}.default;
           };
         };
 
         # nix build #appimages.[...]
         appimages = {
-          default = pkgs.mkAppImage {
+          default = pkgs.trev.libs.mkAppImage {
             src = self.packages.${system}.default;
           };
         };
@@ -158,9 +161,7 @@
         };
 
         # nix flake check
-        checks = pkgs.mkChecks {
-          inherit (self.packages.${system}) default;
-
+        checks = pkgs.trev.libs.mkChecks {
           node-lint = {
             src = self.packages.${system}.default;
             packages = with pkgs; [
@@ -225,18 +226,24 @@
 
           renovate-fj = {
             root = ./.forgejo;
-            files = ./.forgejo/renovate.json;
+            files = ./.forgejo/renovate.jsonc;
             packages = with pkgs; [
-              renovate
+              trev.renovate
             ];
             script = ''
-              renovate-config-validator renovate.json
+              renovate-config-validator renovate.jsonc
             '';
           };
 
           config = {
             root = ./.;
-            filter = file: file.hasExt "json" || file.hasExt "yaml" || file.hasExt "toml" || file.hasExt "md";
+            filter =
+              file:
+              file.hasExt "json"
+              || file.hasExt "jsonc"
+              || file.hasExt "yaml"
+              || file.hasExt "toml"
+              || file.hasExt "md";
             include = [ ./.oxfmtrc.json ];
             packages = with pkgs; [
               oxfmt

@@ -12,9 +12,19 @@ nix:
           - "**/*.nix"
           - "**/flake.lock"
 
+javascript:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.{js,jsx,mjs,cjs}"
+
 node:
   - changed-files:
       - any-glob-to-any-file:
-          - "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
           - "**/package.json"
           - "**/package-lock.json"
+
+typescript:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.{ts,tsx,mts,cts}"
+          - "**/tsconfig*.json"

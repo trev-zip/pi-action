@@ -7,17 +7,22 @@
   "platform": "forgejo",
   "endpoint": "https://trev.zip/api/v1",
   "repositories": ["llc/pi-action"],
-  "allowedCommands": [
-    "^npm audit fix --audit-level=none$",
-    "^npm ci --ignore-scripts$",
-    "^npm run build$"
-  ],
+  "allowedCommands": ["^npm ci --ignore-scripts$", "^npm run build$"],
 
   // repository
   "extends": ["config:recommended"],
   "addLabels": ["dep"],
+  "prHourlyLimit": 0,
   "nix": {
     "enabled": true
+  },
+  // fix PRs for vulnerable direct dependencies, from osv.dev.
+  // transitive vulnerabilities are reported by the vulnerable workflow
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": { "osvVulnerabilitySummary": "unresolved" },
+  "vulnerabilityAlerts": {
+    "addLabels": ["security"],
+    "automerge": true
   },
   "customManagers": [
     {
@@ -87,7 +92,7 @@
     "schedule": ["* * * * 0"], // sunday
     "skipInstalls": false,
     "postUpgradeTasks": {
-      "commands": ["npm audit fix --audit-level=none", "npm run build"]
+      "commands": ["npm run build"]
     }
   },
   "packageRules": [
@@ -128,6 +133,11 @@
       "rangeStrategy": "bump",
       "addLabels": ["node"],
       "postUpdateOptions": ["npmInstallTwice"]
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@tsconfig/**"],
+      "groupName": "tsconfig"
     },
     {
       "matchManagers": ["npm"],
