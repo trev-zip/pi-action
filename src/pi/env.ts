@@ -16,7 +16,6 @@ export function createPiEnv(
 
   env.PI_CODING_AGENT_DIR = agentDir;
   env.PI_SKIP_VERSION_CHECK = "1";
-  env.PI_TELEMETRY = "0";
   env.NO_COLOR = "1";
   env.npm_config_loglevel = "error";
   Object.assign(env, extraEnv);
