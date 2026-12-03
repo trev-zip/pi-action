@@ -11,9 +11,9 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build --configLoader runner",
-    "dev": "vite build --configLoader runner && node build/index.js",
-    "prepare": "vite build --configLoader runner && chmod +x build/index.js",
+    "build": "vite build --configLoader native --bypass-lock",
+    "dev": "vite build --configLoader native --bypass-lock && node build/index.js",
+    "prepare": "vite build --configLoader native --bypass-lock && chmod +x build/index.js",
     "test": "vitest run"
   },
   "dependencies": {
@@ -29,7 +29,7 @@
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^24.19.4",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "engines": {
