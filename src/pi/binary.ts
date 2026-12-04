@@ -5,7 +5,7 @@ import {
   type ToolArchiveExecutableSpec,
 } from "../tool-archive.ts";
 
-export const PI_VERSION = "1.7.0";
+export const PI_VERSION = "1.8.0";
 
 export async function resolvePiExecutable(): Promise<string> {
   if (process.env.PI_PATH) {
