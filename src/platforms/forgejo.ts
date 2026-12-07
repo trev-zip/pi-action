@@ -18,11 +18,11 @@ import { errorMessage } from "../utils.ts";
 import { getPullRequestHeadSha, getPullRequestNumber, getServerUrl } from "./context.ts";
 import { parseGiteaComment, parseGiteaReview, parseGiteaReviewComment } from "./reviews.ts";
 
-const FORGEJO_MCP_VERSION = "2.30.2";
+const FORGEJO_MCP_VERSION = "3.7.1";
 
-// forgejo-mcp has no read-only mode and annotates every tool as destructive,
-// so pi only gets these read tools. Exposing all 128 tools would also add
-// tens of thousands of schema characters to every model request.
+// forgejo-mcp has no read-only mode, so pi only gets these read tools.
+// Exposing all 174 tools would also add tens of thousands of schema characters
+// to every model request.
 const FORGEJO_MCP_TOOLS = [
   "get_file_content",
   "get_repo_tree",
