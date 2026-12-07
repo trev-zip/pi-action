@@ -188,7 +188,7 @@ issues, repository data, and workflow context:
 - `github-mcp-server` from `github/github-mcp-server` on GitHub, in read-only
   mode with the `repos`, `issues`, `pull_requests`, and `actions` toolsets.
 - `gitea-mcp` from `gitea/gitea-mcp` on Gitea, in read-only mode.
-- `forgejo-mcp` from `goern/forgejo-mcp` on Forgejo.
+- `forgejo-mcp` from `agentic-forges/forgejo-mcp` on Forgejo.
 
 On Gitea and Forgejo, pi only sees the read tools for repository contents,
 commits, branches, releases, issues, pull requests, and workflow runs. This keeps

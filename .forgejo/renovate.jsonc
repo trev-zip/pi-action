@@ -60,9 +60,9 @@
       "description": "Update Forgejo MCP release version",
       "managerFilePatterns": ["/^src/platforms/forgejo\\.ts$/"],
       "matchStrings": ["const FORGEJO_MCP_VERSION = \"(?<currentValue>[^\"]+)\";"],
-      "packageNameTemplate": "goern/forgejo-mcp",
+      "packageNameTemplate": "agentic-forges/forgejo-mcp",
       "datasourceTemplate": "forgejo-releases",
-      "registryUrlTemplate": "https://codeberg.org",
+      "registryUrlTemplate": "https://git.b4mad.industries",
       "versioningTemplate": "semver",
       "extractVersionTemplate": "^v(?<version>.+)$"
     },
@@ -119,7 +119,7 @@
         "earendil-works/pi",
         "gitea/gitea-mcp",
         "github/github-mcp-server",
-        "goern/forgejo-mcp",
+        "agentic-forges/forgejo-mcp",
         "BurntSushi/ripgrep",
         "sharkdp/fd"
       ],
@@ -127,6 +127,12 @@
         "commands": ["npm ci --ignore-scripts", "npm run build"],
         "fileFilters": ["build/index.js"]
       }
+    },
+    {
+      // pi only gets the allowlisted FORGEJO_MCP_TOOLS, and a tool renamed in
+      // any release silently drops out of it, so check every update by hand
+      "matchPackageNames": ["agentic-forges/forgejo-mcp"],
+      "automerge": false
     },
     {
       "matchManagers": ["npm"],

@@ -84,7 +84,7 @@ export const forgejoMcp: PlatformMcp = {
 
   getReleaseAssetUrl(nodePlatform = process.platform, arch = process.arch) {
     const asset = getForgejoMcpReleaseAsset(nodePlatform, arch);
-    return `https://codeberg.org/goern/forgejo-mcp/releases/download/v${asset.version}/${asset.assetName}`;
+    return `https://git.b4mad.industries/agentic-forges/forgejo-mcp/releases/download/v${asset.version}/${asset.assetName}`;
   },
 
   getExecutableOverride() {

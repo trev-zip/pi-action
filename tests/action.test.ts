@@ -1380,7 +1380,7 @@ describe("mcp", () => {
       executableNames: ["forgejo-mcp"],
     });
     expect(getMcpReleaseAssetUrl("forgejo", "linux", "x64")).toBe(
-      `https://codeberg.org/goern/forgejo-mcp/releases/download/v${version}/forgejo-mcp_${version}_linux_amd64.tar.gz`,
+      `https://git.b4mad.industries/agentic-forges/forgejo-mcp/releases/download/v${version}/forgejo-mcp_${version}_linux_amd64.tar.gz`,
     );
     expect(() => getMcpReleaseAsset("forgejo", "win32", "x64")).toThrow(/Unsupported Forgejo/);
   });
