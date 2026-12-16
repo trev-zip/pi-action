@@ -55,7 +55,7 @@ jobs:
       id-token: write
     steps:
       - name: Initialize
-        uses: spotdemo4/nix-init@74dd0b4c8fb2fd7fefead6c8a526be0fbb5019a6 # v1.86.0
+        uses: spotdemo4/nix-init@76bd6132fcafcb50c3b09e5f6df738384350991f # v1.87.0
 
       - name: Check
         run: nix flake check
