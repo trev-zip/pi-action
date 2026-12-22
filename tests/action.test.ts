@@ -1099,6 +1099,11 @@ describe("pi prompt", () => {
     writeFileSync(path.join(workspace, "README.md"), "");
     symlinkSync(dir, path.join(workspace, "escape"));
     symlinkSync(dir, path.join(workspace, "spaced escape"));
+    // Names that pi before 1.11 rewrote, and its spellings since then.
+    symlinkSync(dir, path.join(workspace, "@outside"));
+    symlinkSync(dir, path.join(workspace, "wide\u3000escape"));
+    symlinkSync(dir, path.join(workspace, "it\u2019s"));
+    symlinkSync(dir, path.join(workspace, "Shot 9.41\u202FAM.d"));
     writeFileSync(path.join(dir, "extension.mjs"), PI_ACTION_EXTENSION);
     // Stand-ins for the modules pi provides to extensions at runtime.
     writeStubModule(
@@ -1142,15 +1147,24 @@ describe("pi prompt", () => {
       expect(read("README.md")).toBeUndefined();
       expect(read("@README.md")).toBeUndefined();
       expect(read("missing/file")).toBeUndefined();
+      // pi opens "@../extension.mjs" as written, a missing folder named "@..".
+      expect(read("@../extension.mjs")).toBeUndefined();
 
       for (const filePath of [
         "~/.bashrc",
         path.join(dir, "extension.mjs"),
-        "@../extension.mjs",
         "escape/extension.mjs",
-        // pi turns non-breaking spaces into spaces, reaching the symlink above.
+        // pi keeps a leading @ and opens the symlink as written.
+        "@outside/extension.mjs",
+        "wide\u3000escape/extension.mjs",
+        // pi tries non-breaking spaces as spaces, reaching the symlink above.
         "spaced\u00A0escape/extension.mjs",
+        // pi tries a curly apostrophe and a narrow space before AM.
+        "it's/extension.mjs",
+        "Shot 9.41 AM.d/extension.mjs",
         `file://${dir}/extension.mjs`,
+        `file://${workspace}/it's/extension.mjs`,
+        "file://remote-host/etc/passwd",
       ]) {
         expect(read(filePath)).toMatchObject({ block: true });
       }

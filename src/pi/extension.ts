@@ -133,9 +133,16 @@ export default function (pi) {
       }
 
       const input = typeof event.input?.path === "string" ? event.input.path : ".";
-      const target = resolveRealPath(resolveToolPath(input));
+      let targets;
 
-      if (target === root || target.startsWith(root + path.sep)) {
+      try {
+        targets = resolveToolPaths(input).map(resolveRealPath);
+      } catch {
+        // pi fails to place such a path too, so blocking it changes nothing.
+        return { block: true, reason: "Path could not be resolved: " + input };
+      }
+
+      if (targets.every((target) => target === root || target.startsWith(root + path.sep))) {
         return undefined;
       }
 
@@ -178,20 +185,81 @@ export default function (pi) {
   });
 }
 
-// Mirrors how pi resolves file tool paths, so the workspace check sees the
-// same file the tool would open.
-function resolveToolPath(input) {
-  let value = input.replace(/[\\u00A0\\u2000-\\u200A\\u202F\\u205F\\u3000]/g, " ");
+// Mirrors how pi places a file tool path (readCandidates in pi's
+// path-utils.ts): the tool opens the path as written or one of its spellings,
+// so the workspace check resolves all of them.
+function resolveToolPaths(input) {
+  const spellings = input.startsWith("file://") ? [input, ...fileUrlForms(input)] : pathForms(input);
+  return [...new Set(spellings.map(resolveToolPath))];
+}
 
-  if (value.startsWith("@")) {
-    value = value.slice(1);
+// A file URL's other spellings: the forms of its decoded path, name by name.
+function fileUrlForms(href) {
+  let url;
+  let names;
+
+  try {
+    url = new URL(href);
+    names = url.pathname.split("/").map((name) => pathForms(decodeURIComponent(name)));
+  } catch {
+    return [];
+  }
+
+  const changed = [];
+
+  for (let form = 1; form < names[0].length; form++) {
+    if (names.every((name) => name[form] === name[0])) {
+      continue;
+    }
+
+    const varied = new URL(url);
+    varied.pathname = names
+      .map((name) => encodeURIComponent(name[form]).replace(/%3A/gi, ":"))
+      .join("/");
+    changed.push(varied.href);
+  }
+
+  return changed;
+}
+
+// The path's variants, then those of the path with its Unicode spaces as plain ones.
+function pathForms(value) {
+  return [
+    ...pathVariants(value),
+    ...pathVariants(value.replace(/[\\u00A0\\u2000-\\u200A\\u202F\\u205F\\u3000]/g, " ")),
+  ];
+}
+
+// The spellings macOS gives names that a model types otherwise.
+function pathVariants(value) {
+  const decomposed = value.normalize("NFD");
+
+  return [
+    value,
+    value.replace(/ (AM|PM)\\./gi, "\\u202F$1."),
+    decomposed,
+    value.replace(/'/g, "\\u2019"),
+    decomposed.replace(/'/g, "\\u2019"),
+  ];
+}
+
+// Mirrors pi's resolvePath: Windows shell drive paths, ~ and file:// URLs.
+function resolveToolPath(input) {
+  let value = input;
+
+  if (process.platform === "win32") {
+    const match = /^\\/(?:mnt\\/|cygdrive\\/)?([a-z])(?:\\/(.*))?$/i.exec(value);
+
+    if (match && !value.startsWith("//") && !value.includes("\\\\")) {
+      value = match[1].toUpperCase() + ":\\\\" + (match[2] ?? "").replaceAll("/", "\\\\");
+    }
   }
 
   if (value === "~") {
     return homedir();
   }
 
-  if (value.startsWith("~/")) {
+  if (value.startsWith("~/") || (process.platform === "win32" && value.startsWith("~\\\\"))) {
     return path.join(homedir(), value.slice(2));
   }
 
