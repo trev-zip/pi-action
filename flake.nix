@@ -87,7 +87,7 @@
           default = pkgs.buildNpmPackage (
             final: with pkgs.lib; {
               pname = "pi-action";
-              version = "0.6.1";
+              version = "0.6.2";
 
               src = fileset.toSource {
                 root = ./.;
