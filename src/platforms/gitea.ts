@@ -16,6 +16,7 @@ import type {
 } from "../types.ts";
 import { errorMessage } from "../utils.ts";
 import { getPullRequestHeadSha, getPullRequestNumber, getServerUrl } from "./context.ts";
+import { readPages } from "./pages.ts";
 import { parseGiteaComment, parseGiteaReview, parseGiteaReviewComment } from "./reviews.ts";
 
 const GITEA_MCP_VERSION = "1.14.0";
@@ -40,8 +41,6 @@ const GITEA_MCP_TOOLS = [
   "list_pull_requests",
   "actions_run_read",
 ];
-
-const MAX_PAGES = 100;
 
 const REVIEW_EVENTS = {
   comment: "COMMENT",
@@ -125,9 +124,8 @@ export class GiteaPlatformClient implements PlatformClient {
   }
 
   async listPullRequestFiles(): Promise<string[]> {
-    const files = await giteaPages<{ filename?: string }>(
-      `${pullRequestRoute()}/files`,
-      this.token,
+    const files = await readPages(`${pullRequestRoute()}/files`, (route) =>
+      giteaRequest<{ filename?: string }[] | null>("GET", route, this.token),
     );
     return files.flatMap((file) => (file.filename ? [file.filename] : []));
   }
@@ -155,9 +153,8 @@ export class GiteaPlatformClient implements PlatformClient {
   }
 
   async listPullRequestReviews(): Promise<SubmittedReview[]> {
-    const reviews = await giteaPages<GiteaReviewResponse>(
-      `${pullRequestRoute()}/reviews`,
-      this.token,
+    const reviews = await readPages(`${pullRequestRoute()}/reviews`, (route) =>
+      giteaRequest<GiteaReviewResponse[] | null>("GET", route, this.token),
     );
     return reviews.flatMap(parseGiteaReview);
   }
@@ -173,7 +170,9 @@ export class GiteaPlatformClient implements PlatformClient {
 
   async listPullRequestComments(since: string): Promise<PullRequestNote[]> {
     const { owner, repo } = github.context.repo;
-    const comments = await giteaPages<GiteaCommentResponse>(
+    // Not in pages: the server ignores the page and returns every comment.
+    const comments = await giteaRequest<GiteaCommentResponse[]>(
+      "GET",
       `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${getPullRequestNumber()}/comments?since=${encodeURIComponent(since)}`,
       this.token,
     );
@@ -270,28 +269,6 @@ function getGiteaMcpArch(arch: string): string | null {
 function pullRequestRoute(): string {
   const { owner, repo } = github.context.repo;
   return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${getPullRequestNumber()}`;
-}
-
-// The server caps the page size, so read pages until one comes back empty.
-async function giteaPages<T>(route: string, token: string): Promise<T[]> {
-  const items: T[] = [];
-  const separator = route.includes("?") ? "&" : "?";
-
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const response = await giteaRequest<T[]>(
-      "GET",
-      `${route}${separator}page=${page}&limit=50`,
-      token,
-    );
-
-    if (response.length === 0) {
-      break;
-    }
-
-    items.push(...response);
-  }
-
-  return items;
 }
 
 async function giteaRequest<T = unknown>(

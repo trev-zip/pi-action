@@ -1590,12 +1590,15 @@ describe("platform reviews", () => {
     comments: [{ path: "src/git.ts", line: 12, body: "Nit." }],
   };
 
+  // Forgejo answers with null rather than an empty list after the last page of files.
   test.each([
-    ["forgejo", ForgejoPlatformClient],
-    ["gitea", GiteaPlatformClient],
-  ])("posts %s reviews and pages through changed files", async (_name, Client) => {
+    ["forgejo", ForgejoPlatformClient, null],
+    ["forgejo", ForgejoPlatformClient, []],
+    ["gitea", GiteaPlatformClient, null],
+    ["gitea", GiteaPlatformClient, []],
+  ])("posts %s reviews and pages through changed files", async (_name, Client, end) => {
     const requests = await withPullRequestContext(async () => {
-      const pages = [[{ filename: "src/git.ts" }, {}], [{ filename: "README.md" }], []];
+      const pages = [[{ filename: "src/git.ts" }, {}], [{ filename: "README.md" }], end];
       const { requests } = stubFetch((url) => (url.includes("/files") ? pages.shift() : {}));
       const client = new Client("token");
 
@@ -1868,12 +1871,10 @@ describe("previous review", () => {
         ],
         [],
       ];
-      const commentPages = [
-        [
-          { user: { login: "trev" }, body: "Fixed.", created_at: "2026-10-13T04:40:00Z" },
-          { user: { login: "trev" }, body: "" },
-        ],
-        [],
+      // The servers ignore the page here, so every page is the whole list.
+      const comments = [
+        { user: { login: "trev" }, body: "Fixed.", created_at: "2026-10-13T04:40:00Z" },
+        { user: { login: "trev" }, body: "" },
       ];
       const { requests } = stubFetch((url) => {
         if (url.includes("/reviews/47/comments")) {
@@ -1883,7 +1884,7 @@ describe("previous review", () => {
           ];
         }
 
-        return url.includes("/reviews") ? reviewPages.shift() : commentPages.shift();
+        return url.includes("/reviews") ? reviewPages.shift() : comments;
       });
       const client = new Client("token");
 
@@ -1912,8 +1913,7 @@ describe("previous review", () => {
       "https://forge.example/api/v1/repos/llc/pi-action/pulls/36/reviews?page=1&limit=50",
       "https://forge.example/api/v1/repos/llc/pi-action/pulls/36/reviews?page=2&limit=50",
       "https://forge.example/api/v1/repos/llc/pi-action/pulls/36/reviews/47/comments",
-      "https://forge.example/api/v1/repos/llc/pi-action/issues/36/comments?since=2026-10-13T04%3A36%3A17Z&page=1&limit=50",
-      "https://forge.example/api/v1/repos/llc/pi-action/issues/36/comments?since=2026-10-13T04%3A36%3A17Z&page=2&limit=50",
+      "https://forge.example/api/v1/repos/llc/pi-action/issues/36/comments?since=2026-10-13T04%3A36%3A17Z",
     ]);
   });
 

@@ -16,6 +16,7 @@ import type {
 } from "../types.ts";
 import { errorMessage } from "../utils.ts";
 import { getPullRequestHeadSha, getPullRequestNumber, getServerUrl } from "./context.ts";
+import { readPages } from "./pages.ts";
 import { parseGiteaComment, parseGiteaReview, parseGiteaReviewComment } from "./reviews.ts";
 
 const FORGEJO_MCP_VERSION = "3.7.1";
@@ -47,8 +48,6 @@ const FORGEJO_MCP_TOOLS = [
   "list_workflow_runs",
   "get_workflow_run",
 ];
-
-const MAX_PAGES = 100;
 
 const REVIEW_EVENTS = {
   comment: "COMMENT",
@@ -132,9 +131,8 @@ export class ForgejoPlatformClient implements PlatformClient {
   }
 
   async listPullRequestFiles(): Promise<string[]> {
-    const files = await forgejoPages<{ filename?: string }>(
-      `${pullRequestRoute()}/files`,
-      this.token,
+    const files = await readPages(`${pullRequestRoute()}/files`, (route) =>
+      forgejoRequest<{ filename?: string }[] | null>("GET", route, this.token),
     );
     return files.flatMap((file) => (file.filename ? [file.filename] : []));
   }
@@ -162,9 +160,8 @@ export class ForgejoPlatformClient implements PlatformClient {
   }
 
   async listPullRequestReviews(): Promise<SubmittedReview[]> {
-    const reviews = await forgejoPages<GiteaReviewResponse>(
-      `${pullRequestRoute()}/reviews`,
-      this.token,
+    const reviews = await readPages(`${pullRequestRoute()}/reviews`, (route) =>
+      forgejoRequest<GiteaReviewResponse[] | null>("GET", route, this.token),
     );
     return reviews.flatMap(parseGiteaReview);
   }
@@ -180,7 +177,9 @@ export class ForgejoPlatformClient implements PlatformClient {
 
   async listPullRequestComments(since: string): Promise<PullRequestNote[]> {
     const { owner, repo } = github.context.repo;
-    const comments = await forgejoPages<GiteaCommentResponse>(
+    // Not in pages: the server ignores the page and returns every comment.
+    const comments = await forgejoRequest<GiteaCommentResponse[]>(
+      "GET",
       `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${getPullRequestNumber()}/comments?since=${encodeURIComponent(since)}`,
       this.token,
     );
@@ -270,28 +269,6 @@ function getForgejoMcpArch(arch: string): string | null {
 function pullRequestRoute(): string {
   const { owner, repo } = github.context.repo;
   return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${getPullRequestNumber()}`;
-}
-
-// The server caps the page size, so read pages until one comes back empty.
-async function forgejoPages<T>(route: string, token: string): Promise<T[]> {
-  const items: T[] = [];
-  const separator = route.includes("?") ? "&" : "?";
-
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const response = await forgejoRequest<T[]>(
-      "GET",
-      `${route}${separator}page=${page}&limit=50`,
-      token,
-    );
-
-    if (response.length === 0) {
-      break;
-    }
-
-    items.push(...response);
-  }
-
-  return items;
 }
 
 async function forgejoRequest<T = unknown>(
