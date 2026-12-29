@@ -19,7 +19,7 @@ import { getPullRequestHeadSha, getPullRequestNumber, getServerUrl } from "./con
 import { readPages } from "./pages.ts";
 import { parseGiteaComment, parseGiteaReview, parseGiteaReviewComment } from "./reviews.ts";
 
-const GITEA_MCP_VERSION = "1.14.0";
+const GITEA_MCP_VERSION = "1.15.0";
 
 // Read-only mode already drops write tools; the allowlist also drops unrelated
 // read tools (packages, notifications, users, wikis) to keep requests small.
